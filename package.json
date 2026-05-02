@@ -7,6 +7,9 @@
     "start": "node src/index.js",
     "test": "echo \"No tests configured\""
   },
+  "engines": {
+    "node": ">=20"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
