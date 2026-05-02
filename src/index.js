@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ override: process.env.NODE_ENV !== 'production' });
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -80,10 +80,31 @@ app.use((err, req, res, next) => {
 // Connect DB and start server
 const PORT = process.env.PORT || 5000;
 
-const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
+const normalizeMongoUri = (value) => {
+  if (!value) return '';
+
+  let normalized = String(value).trim();
+  // Handle common misconfiguration where the *value* includes the key name.
+  // Example: env value set to "MONGODB_URI=mongodb+srv://..."
+  normalized = normalized.replace(/^(MONGODB_URI|MONGO_URI)=/i, '').trim();
+  // Strip surrounding quotes
+  normalized = normalized.replace(/^['"]|['"]$/g, '').trim();
+  return normalized;
+};
+
+const mongoUri = normalizeMongoUri(process.env.MONGODB_URI || process.env.MONGO_URI);
 
 if (!mongoUri) {
   console.error('❌ Missing required env var: MONGODB_URI (or MONGO_URI)');
+  process.exit(1);
+}
+
+if (!/^mongodb(\+srv)?:\/\//i.test(mongoUri)) {
+  console.error(
+    `❌ Invalid MongoDB connection string scheme. Expected to start with "mongodb://" or "mongodb+srv://" but got: ${JSON.stringify(
+      mongoUri.slice(0, 40)
+    )}`
+  );
   process.exit(1);
 }
 
