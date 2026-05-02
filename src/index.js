@@ -25,6 +25,8 @@ const allowedOrigins = rawClientUrls
 const isDev = (process.env.NODE_ENV || 'development') !== 'production';
 const isLocalhostOrigin = (origin) =>
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(String(origin || ''));
+const isRailwayAppOrigin = (origin) =>
+  /^https:\/\/[a-z0-9-]+\.up\.railway\.app$/i.test(String(origin || ''));
 
 app.use(
   cors({
@@ -32,7 +34,13 @@ app.use(
       // Allow non-browser clients (curl, server-to-server)
       if (!origin) return cb(null, true);
       if (allowedOrigins.includes(origin)) return cb(null, true);
-      if (isDev && allowedOrigins.length === 0 && isLocalhostOrigin(origin)) return cb(null, true);
+      if (allowedOrigins.length === 0) {
+        // Sensible defaults when CLIENT_URL isn't configured.
+        // - Dev: allow localhost
+        // - Prod: allow Railway app origins (common deployment for this repo)
+        if (isDev && isLocalhostOrigin(origin)) return cb(null, true);
+        if (!isDev && isRailwayAppOrigin(origin)) return cb(null, true);
+      }
       const err = new Error('Not allowed by CORS');
       // @ts-ignore - used by our generic error handler
       err.status = 403;
